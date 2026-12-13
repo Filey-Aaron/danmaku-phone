@@ -8,8 +8,8 @@
 #   JAVA_HOME                            JDK 根目录（默认取 PATH 里的 javac/java）
 set -e
 
-VERSION=1.2.6
-VCODE=27
+VERSION=1.2.7
+VCODE=28
 NAME=${1:-danmu-tv-$VERSION}
 
 ROOT=$(cd "$(dirname "$0")" && pwd)

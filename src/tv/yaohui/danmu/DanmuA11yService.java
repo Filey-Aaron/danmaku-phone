@@ -116,6 +116,8 @@ public class DanmuA11yService extends AccessibilityService {
     private String lastKnownKey = "";
     /** 多久没读到真实进度 / 是否已经提示过 */
     private long noAnchorMs = 0L;
+    /** 最近一次取弹幕的结果，只写给设置页看；画面上不显示任何提示文字 */
+    private String lastStatus = "";
     private long posLogAt = 0L;
     private boolean audioProbeLogged = false;
     /** 自动让播放器弹控制栏（发"上"键）的节流与失败熔断 */
@@ -1135,6 +1137,7 @@ public class DanmuA11yService extends AccessibilityService {
         noAnchorMs += POLL_MS;
 
         // 片名没确认时更急：2 秒就动手，因为再等下去显示的就是上一部的弹幕
+        if (!needTitle && noAnchorMs > 12000L) setStatus("弹幕待同步：还没读到播放进度");
         long waitMs = needTitle ? 2000L : 5000L;
         boolean windowExpired = now - nudgeWindowStart > 60000L;
         if (windowExpired) {
@@ -1159,9 +1162,18 @@ public class DanmuA11yService extends AccessibilityService {
             failCount = 3;
             currentKey = "";
             if (overlay != null) overlay.clearDanmaku();
+            setStatus("读不到片名，已清空旧弹幕（点一下屏幕让控制栏出来）");
             lastItems = null;
             lastItemsKey = "";
         }
+    }
+
+    /** 记一条"当前这部弹幕是什么情况"，供设置页显示；同一个结果只写一次 */
+    private void setStatus(String text) {
+        if (text == null || text.equals(lastStatus)) return;
+        lastStatus = text;
+        getSharedPreferences("danmu", MODE_PRIVATE).edit()
+                .putString("lastStatus", text).apply();
     }
 
     private void ensureMedia(String rawTitle) {
@@ -1337,6 +1349,9 @@ public class DanmuA11yService extends AccessibilityService {
                         lastItems = items;
                         lastItemsKey = reqKey;
                         log("danmaku loaded: " + note);
+                        setStatus(items.isEmpty()
+                                ? "这部还没有弹幕（源里暂时没有内容）"
+                                : "已同步 " + items.size() + " 条弹幕");
                         if (overlay != null) overlay.setItems(items);
                         else log("overlay gone, hold · " + note);
                     }
@@ -1354,7 +1369,13 @@ public class DanmuA11yService extends AccessibilityService {
                         failKey = reqKey;
                         failAt = SystemClock.uptimeMillis();
                         failCount++;
-                        // "搜不到"是数据源没收录，重试也没用 —— 只记日志，不在画面上写提示
+                        // "搜不到"是数据源没收录，重试也没用 —— 记进设置页，画面上什么都不显示
+                        if (message != null && (message.contains("没收录") || message.contains("没有")
+                                || message.contains("没搜到"))) {
+                            setStatus("这部还没有弹幕源（源里没有收录）");
+                        } else {
+                            setStatus("取弹幕失败：" + message);
+                        }
                         if (failCount > 3) return;      // 连续失败几次就别再打了
                         final long delay = failBackoff();
                         log("danmaku retry in " + (delay / 1000L) + "s");
