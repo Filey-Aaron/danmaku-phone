@@ -11,6 +11,7 @@
 - **下拉快捷开关**：通知栏下拉，点「弹幕」磁贴即时开/关；**长按磁贴**直达设置页
 - **触屏唤控制栏**：读不到进度时自动点一下播放画面（需 root 授权）；无 root 手动点一下即可
 - **弹幕层全宽 + 横竖屏自适应**：竖屏转横屏、分屏、折叠屏展开都会自动把弹幕层铺满
+- **设置页看当前剧集**：顶部显示「当前弹幕：片名 · 第X季 · 第X集」，回到设置页自动刷新，一眼确认挂的是哪部、第几集
 - 片名 ID 兼容手机版（`play_item_title`）与电视版（`play_item_title_top`）
 - 最低 Android 8.0（API 26），覆盖所有在役设备
 
@@ -36,7 +37,7 @@
 
 ```bash
 # 也可以 adb 安装
-adb install -r danmu-tv-1.2.4-phone.apk
+adb install -r danmu-tv-1.2.6-phone.apk
 # 悬浮窗权限（一般界面里点授权即可，adb 兜底）
 adb shell appops set tv.yaohui.danmu SYSTEM_ALERT_WINDOW allow
 ```
